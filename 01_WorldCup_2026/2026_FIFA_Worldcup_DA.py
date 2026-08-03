@@ -1,5 +1,5 @@
 '''
-
+https://www.kaggle.com/datasets/divyamasha/fifa-world-cup-2026-complete-match-statistics
 { 
     데이터 컬럼 요약
     
@@ -38,6 +38,8 @@
 '''
 
 import pandas as pd
+import numpy as np
+import matplotlib.pyplot as plt
 
 file_name = '/Users/SUMIN 0207/Documents/SUMIN/2026/Data_Analysis_Study/01_WorldCup_2026/2026_FIFA_Worldcup.csv'
 worldcup = pd.read_csv(file_name)
@@ -60,9 +62,16 @@ worldcup = pd.read_csv(file_name)
 
 # 평균 골수 확인 
 sum_goals = worldcup["Home_Goals"].sum() + worldcup['Away_Goals'].sum()
+worldcup["Total_Goals"] = worldcup["Home_Goals"] + worldcup['Away_Goals']
 matches_num = len(worldcup['Match_ID'])
 avg_goals = sum_goals/matches_num
 print(f"경기 당 평균 골 수 : {avg_goals}")
+
+
+# winner팀만 보고싶음 
+win_count = worldcup["Winner"].value_counts()
+
+print(win_count)
 
 # 홈/어웨이 승률 비교 >> 우세한 팀이 어딘지 확인 
 
@@ -75,26 +84,54 @@ else:
     print(f"어웨이팀의 승률은 {round((Away_Winner/matches_num)*100, 2)}%로 홈 팀보다 {round(((Away_Winner/matches_num)-(Home_Winner/matches_num))*100,2)}% 우세합니다.")
 
 # stage 별로 경기 평균 골수 확인하기 >> 그래프 
-import matplotlib.pyplot as plt 
-import numpy as np
 
-print(set(worldcup["Stage"]))
 # x축 >> stage 
 
-# # 방법1
-# plt.plot(x, y)
+stage_order = [
+    "Group",
+    "Round of 32",
+    "Round of 16",
+    "Quarter-Finals",
+    "Semi-Finals",
+    "Final"
+]
 
-# # 방법2
-# fig, ax = plt.subplots()
-# ax.plot(x, y, linewidth=2.0)
+stage_goal_avg = (
+    worldcup.groupby("Stage")["Total_Goals"]
+    .mean()
+    .round(2)
+    .reindex(stage_order)
+)
 
-# plt.show()
+print(stage_goal_avg)
 
+plt.figure(figsize=(8,5))
 
+plt.bar(
+    stage_goal_avg.index,
+    stage_goal_avg.values
+)
+
+plt.title("Average Goals by World Cup Stage")
+plt.xlabel("Stage")
+plt.ylabel("Average Goals")
+
+plt.xticks(rotation=45)
+
+plt.show()
 
 # 어떤 경기 지표가 승패에 가장 큰 영향을 미칠까?
 
+
+
+
 # yellow(0.5) red(1)로 점수를 매겨서 승률 변화 >>
+
+Foul_Index_Home = worldcup["Yellow_cards_Home"] + worldcup["Red_cards_Home"]
+Foul_Index_Away = worldcup["Yellow_cards_Away"] + worldcup["Red_cards_Away"]
+
+print(Foul_Index_Away, Foul_Index_Home)
+
 
 # 
 

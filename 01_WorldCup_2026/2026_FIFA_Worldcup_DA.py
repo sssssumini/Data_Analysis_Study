@@ -1,47 +1,12 @@
-'''
-https://www.kaggle.com/datasets/divyamasha/fifa-world-cup-2026-complete-match-statistics
-{ 
-    데이터 컬럼 요약
-    
-    'Match_ID': 경기 인덱스,
-    'Date': 경기 날짜,
-    'Stage': 경기 단계 (예: 조별리그, 16강, 8강 등),
-    'Home_Team': 홈 팀,
-    'Away_Team': 어웨이팀,
-    'Home_Goals': 득점(H),
-    'Away_Goals': 득점(A),
-    'Winner': 승자,
-    'Possession_Home': 점유율(H),
-    'Possession_Away': 점유율(A),
-    'Shots_Home': 슈팅 수(H),
-    'Shots_Away': 슈팅 수(A),
-    'Shots_On_Target_Home': 유효슈팅 수(H),
-    'Shots_On_Target_Away': 유효슈팅 수(A),
-    'Passes_Home': 패스 수(H),
-    'Passes_Away': 패스 수(A),
-    'Pass_Accuracy_Home': 패스성공률(H),
-    'Pass_Accuracy_Away': 패스성공률(A),
-    'Offsides_Home': 오프사이드 수(H),
-    'Offsides_Away': 오프사이드 수(A),
-    'Corners_Home': 코너킥 수(H),
-    'Corners_Away': 코너킥 수(A),
-    'Fouls_Home': 파울 수(H),
-    'Fouls_Away': 파울 수(A),
-    'Yellow_cards_Home': 옐로카드 수(H),
-    'Yellow_cards_Away': 옐로카드 수(A),
-    'Red_cards_Home': 레드카드 수(H),
-    'Red_cards_Away': 레드카드 수(A),
-    'Stadium': 경기장
-   }
-
-}
-'''
-
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import os
 
-file_name = '/Users/SUMIN 0207/Documents/SUMIN/2026/Data_Analysis_Study/01_WorldCup_2026/2026_FIFA_Worldcup.csv'
+folder = "01_WorldCup_2026"
+filename = "2026_FIFA_Worldcup.csv"
+
+file_name = os.path.join(folder, filename)
 worldcup = pd.read_csv(file_name)
 
 # print(worldcup.head())
@@ -69,11 +34,13 @@ print(f"경기 당 평균 골 수 : {avg_goals}")
 
 
 # winner팀만 보고싶음 
-win_count = worldcup["Winner"].value_counts()
+# win_count = worldcup["Winner"].value_counts()
 
-print(win_count)
+# print(win_count)
 
 # 홈/어웨이 승률 비교 >> 우세한 팀이 어딘지 확인 
+
+print("\n=== 홈/어웨이 승률 비교 ===")
 
 Home_Winner = len(worldcup[worldcup["Winner"] == worldcup["Home_Team"]])
 Away_Winner = len(worldcup[worldcup["Winner"] == worldcup["Away_Team"]])
@@ -86,6 +53,7 @@ else:
 # stage 별로 경기 평균 골수 확인하기 >> 그래프 
 
 # x축 >> stage 
+# 3-4위 결정전은 혼자 10골이라 뺏음.. 
 
 stage_order = [
     "Group",
@@ -103,7 +71,7 @@ stage_goal_avg = (
     .reindex(stage_order)
 )
 
-print(stage_goal_avg)
+# print(stage_goal_avg)
 
 plt.figure(figsize=(8,5))
 
@@ -120,20 +88,45 @@ plt.xticks(rotation=45)
 
 plt.show()
 
+# yellow(0.5) red(1)로 점수를 매겨서 승률 변화 
+# 홈어웨이 파울 수 비교 
+# 가설 : 어웨이의 파울 수가 더 클 것이다. 
+
+print("=== 홈 어웨이 파울 수 비교 ===")
+
+worldcup["Foul_Index_Home"] = worldcup["Yellow_cards_Home"]*0.5 + worldcup["Red_cards_Home"]*1
+worldcup["Foul_Index_Away"] = worldcup["Yellow_cards_Away"]*0.5 + worldcup["Red_cards_Away"]*1
+
+if sum(worldcup["Foul_Index_Home"]) / len(worldcup["Foul_Index_Home"]) > sum(worldcup["Foul_Index_Away"]) / len(worldcup["Foul_Index_Away"]) :
+    print("홈 팀의 파울 수가 더 많음")
+else :
+    print("어웨이 팀의 파울 수가 더 많음")
+
+# 가설  : "파울 지수(Foul Index)가 높을수록 승률이 낮을 것이다."
+# 승리팀과 패배팀 파울지수 비교 
+
+print("\n=== 승리팀과 패배팀 파울지수 비교 ===")
+Winner_Four_Index = []
+Loser_Four_Index=[]
+
+for index, row in worldcup.iterrows():
+    if row["Winner"] == row["Home_Team"] :
+        Winner_Four_Index.append(row["Foul_Index_Home"])
+    elif row["Winner"] == "Tye":
+        continue
+    else :
+        Loser_Four_Index.append(row["Foul_Index_Away"]) 
+        
+# print(Winner_Four_Index, Loser_Four_Index)
+
+Winner_Four_Avg = round(sum(Winner_Four_Index)/len(Winner_Four_Index),2)
+Loser_Four_Avg = round(sum(Loser_Four_Index)/len(Loser_Four_Index),2)
+
+if Winner_Four_Avg > Loser_Four_Avg :
+    print(f"승리팀 파울 지수 평균 : {Winner_Four_Avg} / 패배팀 파울 지수 평균 : {Loser_Four_Avg} \n승리팀의 파울지수가 더 높습니다.")
+else:
+    print(f"승리팀 파울 지수 평균 : {Winner_Four_Avg} / 패배팀 파울 지수 평균 : {Loser_Four_Avg} \n패배팀의 파울지수가 더 높습니다.")
+
 # 어떤 경기 지표가 승패에 가장 큰 영향을 미칠까?
-
-
-
-
-# yellow(0.5) red(1)로 점수를 매겨서 승률 변화 >>
-
-Foul_Index_Home = worldcup["Yellow_cards_Home"] + worldcup["Red_cards_Home"]
-Foul_Index_Away = worldcup["Yellow_cards_Away"] + worldcup["Red_cards_Away"]
-
-print(Foul_Index_Away, Foul_Index_Home)
-
-
-# 
-
-
-# 출전 국가 중에 가장 오래 못나온 국가 확인 >> 새로운 데이터셋 확인 
+# 경기장의 위치(나라), 해발고도에 따라도 영향이 있을까?
+# >> 경기장의 위치+해발고도를 정리한 새로운 csv 파일을 만들어야하는가?
